@@ -35,20 +35,21 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
-      - name: Pasang Logo APK otomatis
+            - name: Pasang Logo APK otomatis
         run: |
           if [ -f "icon.jpg" ]; then
             npm install @capacitor/assets@^3.0.5
             mkdir -p assets
             cp icon.jpg assets/icon.jpg
-            npx @capacitor/assets generate --android --icon assets/icon.jpg
+            npx @capacitor/assets generate --android
           elif [ -f "icon.png" ]; then
             npm install @capacitor/assets@^3.0.5
             mkdir -p assets
             cp icon.png assets/icon.png
-            npx @capacitor/assets generate --android --icon assets/icon.png
+            npx @capacitor/assets generate --android
           fi
           npx cap sync android
+
 
       - name: Build Debug APK
         run: |
