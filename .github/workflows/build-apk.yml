@@ -42,9 +42,23 @@ jobs:
           }
           EOF
 
-      - name: Add & Sync Android platform
+      - name: Add Android platform
         run: |
           npx cap add android
+
+      - name: Pasang Logo APK otomatis (membaca JPG/PNG)
+        run: |
+          if [ -f "icon.jpg" ]; then
+            npm install @capacitor/assets@^3.0.5
+            mkdir -p assets
+            cp icon.jpg assets/icon.jpg
+            npx @capacitor/assets generate --android --icon assets/icon.jpg
+          elif [ -f "icon.png" ]; then
+            npm install @capacitor/assets@^3.0.5
+            mkdir -p assets
+            cp icon.png assets/icon.png
+            npx @capacitor/assets generate --android --icon assets/icon.png
+          fi
           npx cap sync android
 
       - name: Build Debug APK
@@ -58,4 +72,3 @@ jobs:
         with:
           name: DompetKu-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
