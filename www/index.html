@@ -7,8 +7,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#0D9488">
     <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/jpeg" href="icon.jpg">
-    <link rel="apple-touch-icon" href="icon.jpg">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon.png">
+    <link rel="apple-touch-icon" sizes="512x512" href="icon.png">
     <title>DompetKu</title>
     <!-- Inisialisasi Tema Sebelum Render untuk Mencegah Kedipan -->
     <script>
@@ -728,7 +728,7 @@
             <div>
                 <p id="header-subtitle">Ringkasan Keuangan</p>
                 <div style="display:flex;align-items:center;gap:8px;margin-top:2px">
-                    <img src="icon.jpg" alt="Logo DompetKu" class="brand-logo-svg" style="object-fit:cover;padding:0;background:transparent;" onerror="this.onerror=null;this.style.display='none';">
+                    <img src="icon.png" alt="Logo DompetKu" class="brand-logo-svg" style="object-fit:cover;padding:0;background:transparent;" onerror="this.onerror=null;this.style.display='none';">
                     <h1 id="header-title">DompetKu</h1>
                 </div>
             </div>
@@ -872,7 +872,7 @@
         <div id="auth-overlay">
             <div class="auth-card">
                 <div class="auth-logo-row">
-                    <img src="icon.jpg" alt="Logo DompetKu" class="brand-logo-svg" style="width:40px;height:40px;object-fit:cover;padding:0;background:transparent;" onerror="this.onerror=null;this.style.display='none';">
+                    <img src="icon.png" alt="Logo DompetKu" class="brand-logo-svg" style="width:40px;height:40px;object-fit:cover;padding:0;background:transparent;" onerror="this.onerror=null;this.style.display='none';">
                     <h1>DompetKu</h1>
                 </div>
                 <div style="text-align:center">
@@ -2683,37 +2683,55 @@
             showToast('Anda telah keluar.');
         };
 
+        let loginWarned = false;
         window.syncCurrentAccountNow = async function(silent) {
             if (!currentSession) return;
             if (!window.DompetKuDB || !window.DompetKuDB.isConfigured()) {
-                if (!silent) showToast('Isi URL & Key Supabase di www/db.js untuk sinkronisasi online.');
+                if (!silent) showToast('Alamat server di www/db.js belum diisi.');
                 return;
             }
             if (!navigator.onLine) {
                 if (!silent) showToast('Sedang offline. Data akan otomatis terkirim saat online.');
                 return;
             }
-            const res = await window.DompetKuDB.pushBackup(currentSession.userId, state);
-            if (res && res.ok) {
-                currentSession.pendingSync = false;
+            const userId = currentSession.userId;
+            const res = await window.DompetKuDB.sync(userId);
+            if (!currentSession || currentSession.userId !== userId) return;
+            if (res.ok) {
+                loginWarned = false;
+                currentSession.pendingSync = res.pending;
                 saveSession(currentSession);
-                if (!silent) { renderApp(); showToast('Data berhasil disinkronkan ke database!'); }
+                if (res.changed) {
+                    state = loadState();
+                    processDueRecurringTransactions(true);
+                }
+                if (res.changed || !silent) renderApp();
+                if (res.conflict) showToast('Data server lebih baru dan sudah dimuat. Salinan data HP disimpan.');
+                else if (!silent) showToast('Data berhasil disinkronkan!');
+            } else if (res.needLogin) {
+                if (!silent || !loginWarned) showToast('Agar bisa sinkron: keluar, lalu masuk lagi saat online.');
+                loginWarned = true;
             } else if (!silent) {
-                showToast('Gagal sinkron ke database. Coba lagi nanti.');
+                showToast(res.error || 'Gagal sinkron. Coba lagi nanti.');
             }
         };
 
-        window.addEventListener('online', () => {
-            updateAuthNetStatus();
-            if (currentSession && currentSession.pendingSync) {
+        const autoSync = () => {
+            if (currentSession && document.visibilityState === 'visible' && navigator.onLine) {
                 window.syncCurrentAccountNow(true);
             }
+        };
+        window.addEventListener('online', () => {
+            updateAuthNetStatus();
             if (currentSession) renderApp();
+            autoSync();
         });
         window.addEventListener('offline', () => {
             updateAuthNetStatus();
             if (currentSession) renderApp();
         });
+        document.addEventListener('visibilitychange', autoSync);   // aplikasi dibuka lagi
+        setInterval(autoSync, 30000);                              // coba ulang berkala
 
         // Boot app
         currentSession = getSession();
@@ -2725,9 +2743,7 @@
             state = loadState();
             processDueRecurringTransactions(true);
             renderApp();
-            if (navigator.onLine && currentSession.pendingSync) {
-                window.syncCurrentAccountNow(true);
-            }
+            autoSync();
         }
     </script>
 </body>

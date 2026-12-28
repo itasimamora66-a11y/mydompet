@@ -83,6 +83,43 @@ async function pull(userId) {
     return state;
 }
 
+// Sinkron dua arah: kirim perubahan HP, ambil perubahan dari server.
+async function sync(userId) {
+    const t = await token(userId);
+    if (!t) return { ok: false, needLogin: true };
+    const r = await call('data', null, t);
+    if (r.status === 401) return { ok: false, needLogin: true };
+    if (!r.ok) return { ok: false, error: message(r.data, 'Gagal sinkron (' + r.status + ').') };
+
+    // Dibaca setelah respons server, supaya ketikan terbaru ikut terhitung.
+    const local = read(stateKey(userId));
+    const meta = get(META_KEY, userId);
+    const dirty = !!local && (!meta || local.updatedAt !== meta.syncedAt);
+    const done = extra => {
+        const now = read(stateKey(userId)), m = get(META_KEY, userId);
+        return { ok: true, pending: !!now && (!m || now.updatedAt !== m.syncedAt), ...extra };
+    };
+    const send = async () => { const p = await push(userId, local); return p.ok ? done() : p; };
+    const cloud = r.data.data, rev = r.data.rev;
+
+    if (!cloud) {
+        put(META_KEY, userId, { rev: 0, syncedAt: null });
+        return local ? send() : done();
+    }
+    if (local && meta && meta.rev === rev) return dirty ? send() : done();
+    if (local && local.updatedAt === cloud.updatedAt) {   // sudah sama
+        put(META_KEY, userId, { rev, syncedAt: local.updatedAt });
+        return done();
+    }
+    // Server lebih baru. Perubahan HP yang belum terkirim disalin dulu.
+    if (dirty && !write('dompetku_conflict_' + userId + '_' + Date.now(), local)) return { ok: false, error: 'Penyimpanan HP penuh.' };
+    const state = {};
+    FIELDS.forEach(f => { if (cloud[f] !== undefined) state[f] = cloud[f]; });
+    if (!write(stateKey(userId), state)) return { ok: false, error: 'Penyimpanan HP penuh.' };
+    put(META_KEY, userId, { rev, syncedAt: state.updatedAt });
+    return done({ changed: true, conflict: dirty });
+}
+
 // Akun yang dibuat saat offline: daftarkan ke cloud pada login online pertama.
 async function registerOfflineAccount(email, password) {
     const u = get(USERS_KEY, email);
@@ -121,6 +158,10 @@ window.DompetKuDB = {
         if (!this.isConfigured()) return { ok: false, error: 'Database belum dikonfigurasi.' };
         const snapshot = JSON.parse(JSON.stringify(stateObj));
         return inOrder(() => push(userId, snapshot)).catch(() => ({ ok: false, error: 'Jaringan bermasalah.' }));
+    },
+    async sync(userId) {
+        if (!this.isConfigured()) return { ok: false, error: 'Database belum dikonfigurasi.' };
+        return inOrder(() => sync(userId)).catch(() => ({ ok: false, error: 'Server tidak bisa dihubungi.' }));
     },
     async pullBackup(userId) {
         if (!this.isConfigured()) return null;
