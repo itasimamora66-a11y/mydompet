@@ -34,25 +34,34 @@ jobs:
       - name: Set APK Icon from www/icon.png
         run: |
           if [ -f "www/icon.png" ]; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
-            for dir in android/app/src/main/res/mipmap-*; do
-              if [ -d "$dir" ]; then
-                case "$dir" in
-                  *mdpi) size=48 ;;
-                  *hdpi) size=72 ;;
-                  *xhdpi) size=96 ;;
-                  *xxhdpi) size=144 ;;
-                  *xxxhdpi) size=192 ;;
-                  *) size=192 ;;
-                esac
-                convert www/icon.png -resize ${size}x${size}^ -gravity center -extent ${size}x${size} "$dir/ic_launcher.png"
-                convert www/icon.png -resize ${size}x${size}^ -gravity center -extent ${size}x${size} "$dir/ic_launcher_round.png"
-                convert www/icon.png -resize ${size}x${size}^ -gravity center -extent ${size}x${size} "$dir/ic_launcher_foreground.png"
-              fi
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq imagemagick
+
+            for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+              case "$density" in
+                mdpi) size=48 ;;
+                hdpi) size=72 ;;
+                xhdpi) size=96 ;;
+                xxhdpi) size=144 ;;
+                xxxhdpi) size=192 ;;
+              esac
+
+              dir="android/app/src/main/res/mipmap-$density"
+              mkdir -p "$dir"
+
+              convert www/icon.png \
+                -resize "${size}x${size}^" \
+                -gravity center \
+                -extent "${size}x${size}" \
+                "$dir/ic_launcher.png"
+
+              cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
             done
           else
-            echo "www/icon.png tidak ditemukan, menggunakan ikon default."
+            echo "ERROR: www/icon.png tidak ditemukan"
+            exit 1
           fi
+
 
       - name: Build Debug APK
         working-directory: ./android
