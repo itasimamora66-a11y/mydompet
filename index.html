@@ -3,39 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>DompetKu - Liquid Glass</title>
+    <title>DompetKu - Liquid Glass Offline</title>
 
-    <!-- Google Font: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS -->
+    <!-- Tailwind CSS & Lucide Icons (tetap memakai CDN jika online, tapi seluruh layout & grafik 100% punya fallback CSS/SVG offline) -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'] },
-                    colors: {
-                        primary: {
-                            50: 'var(--p-50)',
-                            100: 'var(--p-100)',
-                            500: 'var(--p-500)',
-                            600: 'var(--p-600)',
-                            700: 'var(--p-700)',
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: { sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'sans-serif'] },
+                        colors: {
+                            primary: {
+                                50: 'var(--p-50)',
+                                100: 'var(--p-100)',
+                                500: 'var(--p-500)',
+                                600: 'var(--p-600)',
+                                700: 'var(--p-700)',
+                            }
                         }
                     }
                 }
-            }
+            };
         }
     </script>
 
@@ -72,10 +64,20 @@
             --orb-1: rgba(244, 63, 94, 0.34); --orb-2: rgba(251, 146, 60, 0.24); --orb-3: rgba(192, 132, 252, 0.24);
         }
 
+        html, body, #app-shell {
+            max-width: 100vw;
+            overflow-x: hidden;
+        }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
             -webkit-tap-highlight-color: transparent;
             letter-spacing: -0.015em;
+        }
+
+        #main-content {
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-y: contain;
         }
 
         /* Ambient Liquid Background */
@@ -91,7 +93,7 @@
             100% { transform: translate(-18px, -14px) scale(0.96); }
         }
 
-        /* Liquid Glass Surfaces (high readability gray text in light mode) */
+        /* Liquid Glass Surfaces */
         .ios-glass {
             background: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.56));
             backdrop-filter: blur(28px) saturate(210%);
@@ -123,7 +125,6 @@
         .ios-row + .ios-row { border-top: 0.5px solid rgba(60, 60, 67, 0.12); }
         .dark .ios-row + .ios-row { border-top: 0.5px solid rgba(255, 255, 255, 0.08); }
 
-        /* Segmented Control */
         .ios-segment {
             background: rgba(118, 118, 128, 0.14);
             backdrop-filter: blur(12px);
@@ -143,7 +144,7 @@
             box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
         }
 
-        /* Wallet Card Liquid Glass (Light mode = frosted glass + dark gray text, Dark mode = theme gradient + white text) */
+        /* Wallet Card Liquid Glass */
         .liquid-wallet {
             position: relative;
             overflow: hidden;
@@ -188,8 +189,11 @@
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0,0,0,0.25);
         }
 
-        @keyframes viewEnter { from { opacity: 0; transform: translateY(12px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
-        .animate-view { animation: viewEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+        @keyframes viewEnter {
+            0%   { opacity: 0; transform: translateY(10px) scale(0.99); filter: blur(3px); }
+            100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        }
+        .animate-view { animation: viewEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
         @keyframes sheetUp { from { transform: translateY(100%); opacity: 0.7; } to { transform: translateY(0); opacity: 1; } }
         .animate-sheet { animation: sheetUp 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
         @keyframes toastPop { from { transform: translate(-50%, -14px) scale(0.92); opacity: 0; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
@@ -356,7 +360,6 @@
 
         let state = loadState();
         let modalType = 'expense', debtKind = 'utang';
-        let cashflowChartInstance = null, categoryChartInstance = null;
 
         function loadState() {
             try {
@@ -369,6 +372,7 @@
         function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
         function formatRupiah(num) { return 'Rp ' + Math.round(num || 0).toLocaleString('id-ID'); }
         function getCategoryById(id) { return state.categories.find(c => c.id === id) || { name: 'Umum', icon: '🏷️', type: 'expense' }; }
+        function refreshIcons() { if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons(); }
 
         function showToast(msg) {
             const el = document.getElementById('toast');
@@ -418,7 +422,7 @@
             document.getElementById('input-date').value = getTodayStr(0);
             document.getElementById('input-amount').value = '';
             document.getElementById('input-note').value = '';
-            window.setModalType('expense'); lucide.createIcons();
+            window.setModalType('expense'); refreshIcons();
         };
         window.closeAddModal = function() { document.getElementById('add-modal').classList.add('hidden'); };
         window.setModalType = function(type) {
@@ -469,17 +473,65 @@
         function escapeCSVCell(val) {
             if (val === null || val === undefined) return '""';
             const str = String(val);
-            if (str.includes('"') || str.includes(',') || str.includes('\n')) {
-                return '"' + str.replace(/"/g, '""') + '"';
-            }
+            if (str.includes('"') || str.includes(',') || str.includes('\n')) return '"' + str.replace(/"/g, '""') + '"';
             return str;
         }
-        function downloadCSV(rows, filename) {
+        async function downloadCSV(rows, filename) {
             const csv = '\uFEFF' + rows.map(r => r.map(escapeCSVCell).join(',')).join('\r\n');
+
+            // 1. Capacitor Filesystem (langsung simpan file .csv ke penyimpanan HP)
+            if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+                try {
+                    const Filesystem = window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+                    if (Filesystem) {
+                        await Filesystem.writeFile({
+                            path: filename,
+                            data: csv,
+                            directory: 'DOCUMENTS',
+                            encoding: 'utf8',
+                            recursive: true
+                        });
+                        showToast('Tersimpan di folder Documents/' + filename);
+                        return;
+                    }
+                } catch (err) {
+                    console.warn('Gagal simpan ke DOCUMENTS, coba fallback:', err);
+                }
+            }
+
+            // 2. Fallback Browser / Mobile Web Share API
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = filename;
-            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            try {
+                const file = new File([blob], filename, { type: 'text/csv;charset=utf-8;' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        title: filename,
+                        text: 'Laporan Keuangan DompetKu',
+                        files: [file]
+                    });
+                    return;
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+
+            // 3. Fallback Download biasa untuk Browser Desktop
+            try {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }, 1500);
+                showToast('File CSV berhasil diunduh!');
+            } catch (e) {
+                showToast('Gagal mengunduh file CSV');
+            }
         }
         window.exportAllCSV = function() {
             const sorted = [...state.transactions].sort((a, b) => a.date.localeCompare(b.date));
@@ -509,9 +561,7 @@
             rows.push(['', '', '', '', 'TOTAL', totalIn, totalOut, net]);
             if (state.debts.length > 0) {
                 rows.push([], ['REKAP UTANG & PIUTANG'], ['No', 'Tanggal', 'Jenis', 'Nama Pihak', 'Catatan', 'Nominal (IDR)', 'Status']);
-                state.debts.forEach((d, idx) => {
-                    rows.push([idx + 1, d.date, d.type === 'utang' ? 'Utang' : 'Piutang', d.person, d.note || '-', d.amount, d.paid ? 'Lunas' : 'Belum Lunas']);
-                });
+                state.debts.forEach((d, idx) => rows.push([idx + 1, d.date, d.type === 'utang' ? 'Utang' : 'Piutang', d.person, d.note || '-', d.amount, d.paid ? 'Lunas' : 'Belum Lunas']));
             }
             downloadCSV(rows, `DompetKu_Laporan_Lengkap_${getTodayStr(0)}.csv`);
             showToast('Laporan CSV profesional diunduh!');
@@ -544,6 +594,89 @@
             showToast('Laporan periode CSV diunduh!');
         };
 
+        // ---- 100% OFFLINE SVG CHARTS ----
+        function buildCashflowSVG(range, txs) {
+            const labels = [], inc = [], exp = [];
+            if (state.reportPeriod === 'weekly') {
+                const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date(range.start); d.setDate(range.start.getDate() + i); const ds = toLocalDateStr(d);
+                    labels.push(days[i]);
+                    inc.push(txs.filter(t => t.date === ds && t.type === 'income').reduce((s, t) => s + t.amount, 0));
+                    exp.push(txs.filter(t => t.date === ds && t.type === 'expense').reduce((s, t) => s + t.amount, 0));
+                }
+            } else {
+                const dim = range.end.getDate(), nw = Math.ceil(dim / 7);
+                for (let w = 0; w < nw; w++) {
+                    labels.push('M' + (w + 1)); const ws = w * 7 + 1, we = Math.min((w + 1) * 7, dim);
+                    inc.push(txs.filter(t => { const dn = parseInt(t.date.split('-')[2], 10); return t.type === 'income' && dn >= ws && dn <= we; }).reduce((s, t) => s + t.amount, 0));
+                    exp.push(txs.filter(t => { const dn = parseInt(t.date.split('-')[2], 10); return t.type === 'expense' && dn >= ws && dn <= we; }).reduce((s, t) => s + t.amount, 0));
+                }
+            }
+            const maxVal = Math.max(1000, ...inc, ...exp);
+            const W = 320, H = 155, padL = 36, padB = 22, padT = 10, plotW = W - padL - 6, plotH = H - padT - padB;
+            const slotW = plotW / labels.length;
+            const barW = Math.min(13, slotW * 0.34);
+            const isDark = state.settings.darkMode;
+            const textColor = isDark ? '#cbd5e1' : '#4b5563';
+            const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)';
+            const fmtShort = v => v >= 1e6 ? (v / 1e6).toFixed(v % 1e6 === 0 ? 0 : 1) + 'jt' : v >= 1e3 ? Math.round(v / 1e3) + 'rb' : String(v);
+
+            let grid = '';
+            for (let i = 0; i <= 3; i++) {
+                const y = padT + (plotH / 3) * i;
+                const val = maxVal * (1 - i / 3);
+                grid += `<line x1="${padL}" y1="${y}" x2="${W - 4}" y2="${y}" stroke="${gridColor}" stroke-width="1"/>`;
+                grid += `<text x="${padL - 5}" y="${y + 3}" text-anchor="end" font-size="8.5" fill="${textColor}">${fmtShort(val)}</text>`;
+            }
+            let bars = '';
+            labels.forEach((lbl, i) => {
+                const cx = padL + slotW * i + slotW / 2;
+                const hIn = (inc[i] / maxVal) * plotH;
+                const hEx = (exp[i] / maxVal) * plotH;
+                bars += `<rect x="${cx - barW - 1.5}" y="${padT + plotH - hIn}" width="${barW}" height="${Math.max(hIn, 0)}" rx="3.5" fill="#10b981" fill-opacity="0.9"/>`;
+                bars += `<rect x="${cx + 1.5}" y="${padT + plotH - hEx}" width="${barW}" height="${Math.max(hEx, 0)}" rx="3.5" fill="#f43f5e" fill-opacity="0.9"/>`;
+                bars += `<text x="${cx}" y="${H - 5}" text-anchor="middle" font-size="9.5" font-weight="600" fill="${textColor}">${lbl}</text>`;
+            });
+            return `
+                <svg viewBox="0 0 ${W} ${H}" class="w-full h-40 overflow-visible">${grid}${bars}</svg>
+                <div class="flex items-center justify-center gap-4 mt-1 text-[11px] font-medium text-[#4b5563] dark:text-[#cbd5e1]">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#10b981]"></span>Masuk</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#f43f5e]"></span>Keluar</span>
+                </div>`;
+        }
+
+        function buildDonutSVG(items) {
+            if (!items || items.length === 0) {
+                return `<div class="h-36 flex items-center justify-center text-[13px] text-[#4b5563] dark:text-[#a1a1aa]">Belum ada data pada periode ini.</div>`;
+            }
+            const total = items.reduce((s, i) => s + i.amount, 0) || 1;
+            const colors = ['#f43f5e', '#f97316', '#eab308', '#10b981', '#3b82f6', '#8b5cf6'];
+            const r = 46, c = 2 * Math.PI * r;
+            let offset = 0;
+            const circles = items.map((item, idx) => {
+                const seg = (item.amount / total) * c;
+                const el = `<circle cx="64" cy="64" r="${r}" fill="none" stroke="${colors[idx % colors.length]}" stroke-width="18" stroke-dasharray="${seg} ${c}" stroke-dashoffset="${-offset}" transform="rotate(-90 64 64)" stroke-linecap="butt"/>`;
+                offset += seg;
+                return el;
+            }).join('');
+            const legend = items.slice(0, 6).map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 text-[11.5px] text-[#374151] dark:text-[#e5e7eb]">
+                    <span class="flex items-center gap-1.5 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colors[idx % colors.length]}"></span><span class="truncate">${item.icon} ${item.name}</span></span>
+                    <span class="font-semibold tabular-nums shrink-0">${item.pct.toFixed(0)}%</span>
+                </div>`).join('');
+            return `
+                <div class="flex items-center gap-3">
+                    <svg viewBox="0 0 128 128" class="w-28 h-28 shrink-0">
+                        <circle cx="64" cy="64" r="${r}" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="18"/>
+                        ${circles}
+                        <text x="64" y="61" text-anchor="middle" font-size="9" fill="#6b7280" font-weight="600">TOTAL</text>
+                        <text x="64" y="73" text-anchor="middle" font-size="10.5" fill="currentColor" font-weight="700">${items.length} Kat</text>
+                    </svg>
+                    <div class="flex-1 min-w-0 space-y-1.5">${legend}</div>
+                </div>`;
+        }
+
         function updateHeaderAndNav() {
             const titles = {
                 home: ['Ringkasan Keuangan', 'DompetKu'],
@@ -567,8 +700,6 @@
         function renderApp(animate = false) {
             applyTheme(); updateHeaderAndNav();
             const main = document.getElementById('main-content');
-            if (cashflowChartInstance) { cashflowChartInstance.destroy(); cashflowChartInstance = null; }
-            if (categoryChartInstance) { categoryChartInstance.destroy(); categoryChartInstance = null; }
             let html = '';
             if (state.currentTab === 'home') html = renderHome();
             else if (state.currentTab === 'reports') html = renderReports();
@@ -576,8 +707,7 @@
             else if (state.currentTab === 'categories') html = renderCategories();
             else if (state.currentTab === 'settings') html = renderSettings();
             main.innerHTML = `<div class="${animate ? 'animate-view' : ''}">${html}</div>`;
-            lucide.createIcons();
-            if (state.currentTab === 'reports') setTimeout(() => initReportCharts(), 0);
+            refreshIcons();
         }
 
         function renderHome() {
@@ -591,21 +721,17 @@
                         <p class="text-[12px] font-semibold text-[#4b5563] dark:text-white/85">Saldo Dompet</p>
                         <span class="text-[10px] font-bold uppercase tracking-wider bg-black/[0.06] dark:bg-white/25 border border-black/[0.08] dark:border-white/30 text-[#374151] dark:text-white px-2.5 py-0.5 rounded-full">IDR</span>
                     </div>
-                    <h2 class="text-[32px] font-bold tracking-tight tabular-nums mb-4 whitespace-nowrap relative z-10 text-[#1f2937] dark:text-white">${formatRupiah(balance)}</h2>
+                    <h2 class="text-[30px] font-bold tracking-tight tabular-nums mb-4 whitespace-nowrap relative z-10 text-[#1f2937] dark:text-white">${formatRupiah(balance)}</h2>
                     <div class="grid grid-cols-2 gap-3 pt-3 border-t border-black/[0.08] dark:border-white/25 relative z-10">
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-full bg-black/[0.05] dark:bg-white/25 border border-black/[0.06] dark:border-white/30 text-[#374151] dark:text-white flex items-center justify-center shrink-0">
-                                <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
-                            </div>
+                            <div class="w-8 h-8 rounded-full bg-black/[0.05] dark:bg-white/25 border border-black/[0.06] dark:border-white/30 text-[#374151] dark:text-white flex items-center justify-center shrink-0"><i data-lucide="arrow-down-left" class="w-4 h-4"></i></div>
                             <div class="min-w-0">
                                 <p class="text-[10px] font-medium text-[#4b5563] dark:text-white/80">Pemasukan</p>
                                 <p class="text-[12px] font-bold truncate tabular-nums text-[#1f2937] dark:text-white">${formatRupiah(totalIn)}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-2.5">
-                            <div class="w-8 h-8 rounded-full bg-black/[0.05] dark:bg-white/25 border border-black/[0.06] dark:border-white/30 text-[#374151] dark:text-white flex items-center justify-center shrink-0">
-                                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-                            </div>
+                            <div class="w-8 h-8 rounded-full bg-black/[0.05] dark:bg-white/25 border border-black/[0.06] dark:border-white/30 text-[#374151] dark:text-white flex items-center justify-center shrink-0"><i data-lucide="arrow-up-right" class="w-4 h-4"></i></div>
                             <div class="min-w-0">
                                 <p class="text-[10px] font-medium text-[#4b5563] dark:text-white/80">Pengeluaran</p>
                                 <p class="text-[12px] font-bold truncate tabular-nums text-[#1f2937] dark:text-white">${formatRupiah(totalOut)}</p>
@@ -630,7 +756,7 @@
                                     </div>
                                 </div>
                                 <div class="text-right shrink-0 pl-2 flex items-center gap-2.5">
-                                    <span class="text-[14px] font-semibold tabular-nums whitespace-nowrap ${isInc ? 'text-[#15803d] dark:text-[#34c759]' : 'text-[#be123c] dark:text-[#ff453a]'}">${isInc ? '+' : '-'}${formatRupiah(t.amount)}</span>
+                                    <span class="text-[13.5px] font-semibold tabular-nums whitespace-nowrap ${isInc ? 'text-[#15803d] dark:text-[#34c759]' : 'text-[#be123c] dark:text-[#ff453a]'}">${isInc ? '+' : '-'}${formatRupiah(t.amount)}</span>
                                     <button onclick="window.deleteTx('${t.id}')" title="Hapus" class="text-[#6b7280] hover:text-[#ff3b30] active:scale-90 transition"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                                 </div>
                             </div>`;
@@ -665,8 +791,9 @@
         }
 
         function renderReports() {
-            const { range, totalIncome, totalExpense, net, topIncome, topExpense } = getFilteredReportData();
+            const { range, txs, totalIncome, totalExpense, net, topIncome, topExpense } = getFilteredReportData();
             const isSurplus = net >= 0;
+            const activeCat = state.reportChartCatType === 'expense' ? topExpense : topIncome;
             return `
                 <div class="grid grid-cols-2 gap-0.5 ios-segment mb-3.5">
                     <button onclick="window.setReportPeriod('weekly')" class="py-1.5 rounded-[11px] text-[12px] font-semibold transition ${state.reportPeriod === 'weekly' ? 'ios-segment-active text-[#1f2937] dark:text-white' : 'text-[#4b5563] dark:text-[#a1a1aa]'}">Mingguan</button>
@@ -691,16 +818,19 @@
                     </div>
                     <span class="px-3 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md border ${isSurplus ? 'bg-[#34c759]/15 border-[#34c759]/30 text-[#15803d] dark:text-[#34c759]' : 'bg-[#ff3b30]/15 border-[#ff3b30]/30 text-[#be123c] dark:text-[#ff453a]'}">${isSurplus ? 'Surplus' : 'Defisit'}</span>
                 </div>
-                <div class="ios-card p-4 mb-3.5"><h3 class="text-[12px] font-semibold uppercase tracking-wide text-[#4b5563] dark:text-[#a1a1aa] mb-2.5">Arus Kas</h3><div class="relative h-44 w-full"><canvas id="cashflowChart"></canvas></div></div>
                 <div class="ios-card p-4 mb-3.5">
-                    <div class="flex items-center justify-between mb-2.5">
+                    <h3 class="text-[12px] font-semibold uppercase tracking-wide text-[#4b5563] dark:text-[#a1a1aa] mb-2.5">Arus Kas</h3>
+                    ${buildCashflowSVG(range, txs)}
+                </div>
+                <div class="ios-card p-4 mb-3.5">
+                    <div class="flex items-center justify-between mb-3">
                         <h3 class="text-[12px] font-semibold uppercase tracking-wide text-[#4b5563] dark:text-[#a1a1aa]">Kategori</h3>
                         <div class="flex ios-segment">
                             <button onclick="window.setReportChartCatType('expense')" class="px-2.5 py-1 rounded-[10px] text-[11px] font-semibold ${state.reportChartCatType === 'expense' ? 'ios-segment-active text-[#be123c] dark:text-[#ff453a]' : 'text-[#4b5563] dark:text-[#a1a1aa]'}">Keluar</button>
                             <button onclick="window.setReportChartCatType('income')" class="px-2.5 py-1 rounded-[10px] text-[11px] font-semibold ${state.reportChartCatType === 'income' ? 'ios-segment-active text-[#15803d] dark:text-[#34c759]' : 'text-[#4b5563] dark:text-[#a1a1aa]'}">Masuk</button>
                         </div>
                     </div>
-                    <div class="relative h-44 w-full flex items-center justify-center"><canvas id="categoryChart"></canvas><div id="categoryChartEmpty" class="hidden text-[13px] text-[#4b5563] dark:text-[#a1a1aa]">Belum ada data pada periode ini.</div></div>
+                    ${buildDonutSVG(activeCat)}
                 </div>
                 <div class="ios-card p-4 mb-3.5">
                     <h3 class="text-[12px] font-semibold uppercase tracking-wide text-[#be123c] dark:text-[#ff453a] mb-3">Top Pengeluaran</h3>
@@ -711,41 +841,6 @@
                     ${topIncome.length === 0 ? '<p class="text-[13px] text-[#4b5563] dark:text-[#a1a1aa]">Belum ada pemasukan.</p>' : topIncome.map((i, idx) => `<div class="mb-3 last:mb-0"><div class="flex justify-between text-[13px] mb-1 text-[#374151] dark:text-white"><span class="font-medium truncate">${idx + 1}. ${i.icon} ${i.name}</span><span class="font-semibold tabular-nums whitespace-nowrap pl-2">${formatRupiah(i.amount)} (${i.pct.toFixed(0)}%)</span></div><div class="h-1.5 bg-black/[0.08] dark:bg-white/10 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-[#10b981] to-[#34d399] rounded-full" style="width:${i.pct.toFixed(1)}%"></div></div></div>`).join('')}
                 </div>
                 <button onclick="window.exportReportCSV()" class="fab-liquid w-full py-3.5 rounded-[18px] bg-gradient-to-r from-primary-500 to-primary-700 text-white text-[14px] font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition"><i data-lucide="share" class="w-4 h-4"></i> Export Laporan (.csv)</button>`;
-        }
-
-        function initReportCharts() {
-            const { range, txs, topIncome, topExpense } = getFilteredReportData();
-            const isDark = state.settings.darkMode, textColor = isDark ? '#cbd5e1' : '#374151', gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
-            const cfCanvas = document.getElementById('cashflowChart');
-            if (cfCanvas && typeof Chart !== 'undefined') {
-                const labels = [], inc = [], exp = [];
-                if (state.reportPeriod === 'weekly') {
-                    const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-                    for (let i = 0; i < 7; i++) {
-                        const d = new Date(range.start); d.setDate(range.start.getDate() + i); const ds = toLocalDateStr(d);
-                        labels.push(days[i]);
-                        inc.push(txs.filter(t => t.date === ds && t.type === 'income').reduce((s, t) => s + t.amount, 0));
-                        exp.push(txs.filter(t => t.date === ds && t.type === 'expense').reduce((s, t) => s + t.amount, 0));
-                    }
-                } else {
-                    const dim = range.end.getDate(), nw = Math.ceil(dim / 7);
-                    for (let w = 0; w < nw; w++) {
-                        labels.push('M' + (w + 1)); const ws = w * 7 + 1, we = Math.min((w + 1) * 7, dim);
-                        inc.push(txs.filter(t => { const dn = parseInt(t.date.split('-')[2], 10); return t.type === 'income' && dn >= ws && dn <= we; }).reduce((s, t) => s + t.amount, 0));
-                        exp.push(txs.filter(t => { const dn = parseInt(t.date.split('-')[2], 10); return t.type === 'expense' && dn >= ws && dn <= we; }).reduce((s, t) => s + t.amount, 0));
-                    }
-                }
-                cashflowChartInstance = new Chart(cfCanvas, { type: 'bar', data: { labels, datasets: [{ label: 'Masuk', data: inc, backgroundColor: 'rgba(16,185,129,0.85)', borderRadius: 8, maxBarThickness: 18 }, { label: 'Keluar', data: exp, backgroundColor: 'rgba(244,63,94,0.85)', borderRadius: 8, maxBarThickness: 18 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } } }, scales: { x: { grid: { display: false }, ticks: { color: textColor, font: { size: 10 } } }, y: { grid: { color: gridColor }, ticks: { color: textColor, font: { size: 9 }, callback: v => v >= 1e6 ? (v / 1e6) + 'jt' : v >= 1e3 ? (v / 1e3) + 'rb' : v } } } } });
-            }
-            const catCanvas = document.getElementById('categoryChart'), emptyEl = document.getElementById('categoryChartEmpty'), active = state.reportChartCatType === 'expense' ? topExpense : topIncome;
-            if (catCanvas && typeof Chart !== 'undefined') {
-                if (active.length === 0) { catCanvas.classList.add('hidden'); if (emptyEl) emptyEl.classList.remove('hidden'); }
-                else {
-                    catCanvas.classList.remove('hidden'); if (emptyEl) emptyEl.classList.add('hidden');
-                    const colors = ['#f43f5e', '#f97316', '#eab308', '#10b981', '#3b82f6', '#8b5cf6'];
-                    categoryChartInstance = new Chart(catCanvas, { type: 'doughnut', data: { labels: active.map(i => `${i.icon} ${i.name}`), datasets: [{ data: active.map(i => i.amount), backgroundColor: active.map((_, i) => colors[i % colors.length]), borderWidth: 2, borderColor: isDark ? 'rgba(30,30,35,0.6)' : 'rgba(255,255,255,0.9)' }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '64%', plugins: { legend: { position: 'right', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } } } } });
-                }
-            }
         }
 
         function renderDebts() {
@@ -786,13 +881,13 @@
                     <button onclick="window.setCatFilter('expense')" class="py-1.5 rounded-[11px] text-[12px] font-semibold transition ${state.catFilter === 'expense' ? 'ios-segment-active text-[#1f2937] dark:text-white' : 'text-[#4b5563] dark:text-[#a1a1aa]'}">Pengeluaran</button>
                     <button onclick="window.setCatFilter('income')" class="py-1.5 rounded-[11px] text-[12px] font-semibold transition ${state.catFilter === 'income' ? 'ios-segment-active text-[#1f2937] dark:text-white' : 'text-[#4b5563] dark:text-[#a1a1aa]'}">Pemasukan</button>
                 </div>
-                <form onsubmit="window.addCategory(event)" class="flex gap-2 mb-4">
-                    <input type="text" id="new-cat-icon" placeholder="🏷️" maxlength="2" class="w-14 px-2 py-2.5 text-center rounded-[16px] ios-card text-sm text-[#374151] dark:text-white outline-none">
-                    <input type="text" id="new-cat-name" placeholder="Nama kategori baru..." required class="flex-1 px-3.5 py-2.5 rounded-[16px] ios-card text-[14px] text-[#374151] dark:text-white placeholder:text-[#6b7280] outline-none">
-                    <button type="submit" class="fab-liquid px-4 py-2.5 rounded-[16px] bg-gradient-to-br from-primary-500 to-primary-700 text-white text-[13px] font-semibold active:scale-95 transition">Tambah</button>
+                <form onsubmit="window.addCategory(event)" class="flex items-center gap-2 mb-4 w-full min-w-0">
+                    <input type="text" id="new-cat-icon" placeholder="🏷️" maxlength="2" class="w-12 shrink-0 px-1 py-2.5 text-center rounded-[16px] ios-card text-sm text-[#374151] dark:text-white outline-none">
+                    <input type="text" id="new-cat-name" placeholder="Nama kategori baru..." required class="flex-1 min-w-0 px-3 py-2.5 rounded-[16px] ios-card text-[14px] text-[#374151] dark:text-white placeholder:text-[#6b7280] outline-none">
+                    <button type="submit" class="fab-liquid shrink-0 px-4 py-2.5 rounded-[16px] bg-gradient-to-br from-primary-500 to-primary-700 text-white text-[13px] font-semibold active:scale-95 transition">Tambah</button>
                 </form>
                 <div class="ios-grouped">
-                    ${list.map(c => `<div class="ios-row flex items-center justify-between px-4 py-3"><div class="flex items-center gap-3 min-w-0"><span class="w-9 h-9 rounded-full bg-white/80 dark:bg-white/10 border border-white/85 dark:border-white/10 flex items-center justify-center text-base">${c.icon}</span><span class="text-[14px] font-medium truncate text-[#1f2937] dark:text-white">${c.name}</span></div><button onclick="window.deleteCategory('${c.id}')" class="text-[#6b7280] hover:text-[#ff3b30] active:scale-90 transition"><i data-lucide="x-circle" class="w-4 h-4"></i></button></div>`).join('')}
+                    ${list.map(c => `<div class="ios-row flex items-center justify-between px-4 py-3"><div class="flex items-center gap-3 min-w-0"><span class="w-9 h-9 rounded-full bg-white/80 dark:bg-white/10 border border-white/85 dark:border-white/10 flex items-center justify-center text-base shrink-0">${c.icon}</span><span class="text-[14px] font-medium truncate text-[#1f2937] dark:text-white">${c.name}</span></div><button onclick="window.deleteCategory('${c.id}')" class="text-[#6b7280] hover:text-[#ff3b30] active:scale-90 transition shrink-0"><i data-lucide="x-circle" class="w-4 h-4"></i></button></div>`).join('')}
                 </div>`;
         }
 
