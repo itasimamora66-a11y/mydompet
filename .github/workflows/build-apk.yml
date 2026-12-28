@@ -24,29 +24,18 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Siapkan folder www & config Capacitor otomatis
+      - name: Siapkan folder www & config Capacitor
         run: |
           mkdir -p www
           cp index.html www/index.html
           npm init -y
           npm install @capacitor/core@^6.2.0 @capacitor/android@^6.2.0 @capacitor/cli@^6.2.0
-          cat << 'EOF' > capacitor.config.json
-          {
-            "appId": "com.dompetku.app",
-            "appName": "DompetKu",
-            "webDir": "www",
-            "bundledWebRuntime": false,
-            "server": {
-              "androidScheme": "https"
-            }
-          }
-          EOF
+          echo '{"appId":"com.dompetku.app","appName":"DompetKu","webDir":"www","bundledWebRuntime":false,"server":{"androidScheme":"https"}}' > capacitor.config.json
 
       - name: Add Android platform
-        run: |
-          npx cap add android
+        run: npx cap add android
 
-      - name: Pasang Logo APK otomatis (membaca JPG/PNG)
+      - name: Pasang Logo APK otomatis
         run: |
           if [ -f "icon.jpg" ]; then
             npm install @capacitor/assets@^3.0.5
