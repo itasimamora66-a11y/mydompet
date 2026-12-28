@@ -29,7 +29,7 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install @capacitor/core@^6.2.0 @capacitor/android@^6.2.0 @capacitor/cli@^6.2.0 @capacitor/filesystem@^6.0.0
+          npm install @capacitor/core@^6.2.0 @capacitor/android@^6.2.0 @capacitor/cli@^6.2.0 @capacitor/filesystem@^6.0.0 @capacitor/share@^6.0.0
           echo '{"appId":"com.dompetku.app","appName":"DompetKu","webDir":"www","bundledWebRuntime":false,"server":{"androidScheme":"https"}}' > capacitor.config.json
 
       - name: Add Android platform
