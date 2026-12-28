@@ -1,0 +1,11 @@
+{
+  "appId": "com.dompetku.app",
+  "appName": "DompetKu",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}
