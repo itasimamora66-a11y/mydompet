@@ -31,9 +31,9 @@ jobs:
           if [ ! -d "android" ]; then npx cap add android; fi
           npx cap sync android
 
-      - name: Set APK Icon from www/icon.jpg
+      - name: Set APK Icon from www/icon.png
         run: |
-          if [ -f "www/icon.jpg" ]; then
+          if [ -f "www/icon.png" ]; then
             sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
             for dir in android/app/src/main/res/mipmap-*; do
               if [ -d "$dir" ]; then
@@ -45,13 +45,13 @@ jobs:
                   *xxxhdpi) size=192 ;;
                   *) size=192 ;;
                 esac
-                convert www/icon.jpg -resize ${size}x${size}^ -gravity center -extent ${size}x${size} "$dir/ic_launcher.png"
-                convert www/icon.jpg -resize ${size}x${size}^ -gravity center -extent ${size}x${size} "$dir/ic_launcher_round.png"
-                convert www/icon.jpg -resize ${size}x${size}^ -gravity center -extent ${size}x${size} "$dir/ic_launcher_foreground.png"
+                convert www/icon.png -resize ${size}x${size}^ -gravity center -extent ${size}x${size} "$dir/ic_launcher.png"
+                convert www/icon.png -resize ${size}x${size}^ -gravity center -extent ${size}x${size} "$dir/ic_launcher_round.png"
+                convert www/icon.png -resize ${size}x${size}^ -gravity center -extent ${size}x${size} "$dir/ic_launcher_foreground.png"
               fi
             done
           else
-            echo "www/icon.jpg tidak ditemukan, menggunakan ikon default."
+            echo "www/icon.png tidak ditemukan, menggunakan ikon default."
           fi
 
       - name: Build Debug APK
